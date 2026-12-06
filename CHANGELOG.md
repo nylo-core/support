@@ -1,3 +1,9 @@
+## [7.38.2] - 2026-12-06
+
+### Changed
+
+* **Dependencies** - `get_time_ago` ^3.0.2, `error_stack` ^2.2.0, `material_ui` ^1.12.0 and `cupertino_ui` ^1.1.7, with `patrol` ^4.12.0 for development
+
 ## [7.38.1] - 2026-11-15
 
 ### Fixed
