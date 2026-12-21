@@ -13,6 +13,7 @@ import '/localization/ny_localization.dart';
 import '/nylo.dart';
 import '/playbook/ny_playbook.dart';
 import '/router/ny_router.dart';
+import '/screen_policy/src/screen_policy_controller.dart';
 import '/screenshot/ny_screenshot.dart';
 import '/themes/ny_themes.dart';
 import 'ny_live.dart';
@@ -65,6 +66,7 @@ final Map<String, NyLiveHandler> nyLiveBuiltIns = {
   'screenshot.capture': _screenshotCapture,
   'screenshot.get': _screenshotGet,
   'screenshot.taken': _screenshotTaken,
+  'screenpolicy.pause': _screenPolicyPause,
 };
 
 // ---------------------------------------------------------------------------
@@ -950,6 +952,28 @@ Future<Object?> _screenshotTaken(Map<String, dynamic> args) async {
       : _optionalString(args, 'error') ?? 'Metro couldn\'t capture the screen';
   return {'resumed': PlaybookRunner.nativeTaken(runId, id, error: error)};
 }
+
+/// Lifts screen policies while Metro captures the screen natively, e.g. a
+/// `--native` screenshot or a recording, and puts them back after.
+Future<Object?> _screenPolicyPause(Map<String, dynamic> args) async {
+  final dynamic paused = args['paused'] ?? true;
+  if (paused is! bool) {
+    throw const LiveException.invalidParams('"paused" must be true or false.');
+  }
+  if (paused) {
+    _resumeScreenPolicy ??= await ScreenPolicyController.instance
+        .pauseForTools();
+  } else {
+    _resumeScreenPolicy?.call();
+    _resumeScreenPolicy = null;
+  }
+  return {
+    'paused': _resumeScreenPolicy != null,
+    'active': ScreenPolicyController.instance.isActive,
+  };
+}
+
+void Function()? _resumeScreenPolicy;
 
 /// The language codes the app bundles a file for, or none when the asset
 /// manifest can't be read.

@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 
 import '/file_storage/ny_file_storage.dart';
 import '/themes/ny_themes.dart';
+import '/screen_policy/src/privacy_view_host.dart';
 import 'screenshot_look.dart';
 import 'screenshot_store.dart';
 
@@ -493,6 +494,7 @@ class ScreenshotRoot extends StatelessWidget {
     fit: StackFit.expand,
     children: [
       RepaintBoundary(key: Screenshot.rootKey, child: child),
+      const PrivacyViewHost(),
       Overlay(key: Screenshot.overlayKey),
     ],
   );

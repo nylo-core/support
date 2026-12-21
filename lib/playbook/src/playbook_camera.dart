@@ -1,3 +1,4 @@
+import '/screen_policy/src/screen_policy_controller.dart';
 import 'dart:collection';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -456,6 +457,10 @@ class PlaybookCamera {
   }) async {
     final PlaybookOverlay? overlay = actor.session.overlay;
     overlay?.hidden.value = true;
+    // A screen policy would make the OS capture black or show the privacy
+    // view, so lift it for the shot. Debug builds only.
+    final void Function() resume = await ScreenPolicyController.instance
+        .pauseForTools();
     try {
       // The OS captures what's on screen, so the overlay must be gone from it.
       await actor.settleAnimations();
@@ -465,6 +470,7 @@ class PlaybookCamera {
       // Metro notes the reason under the shot.
       return e is StateError ? e.message : '$e';
     } finally {
+      resume();
       overlay?.hidden.value = false;
     }
   }

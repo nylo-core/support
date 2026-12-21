@@ -6,6 +6,12 @@ import 'package:skeletonizer/skeletonizer.dart';
 import '/controllers/ny_controllers.dart';
 import '/nylo.dart';
 import '/router/ny_router.dart';
+import '/screen_policy/src/privacy_view_reason.dart';
+import '/screen_policy/src/screen_capture.dart';
+import '/screen_policy/src/screen_policy.dart';
+import '/screen_policy/src/screen_policy_controller.dart';
+import '/screen_policy/src/screen_policy_hold.dart';
+import '/screen_policy/src/screen_policy_visibility.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +49,71 @@ abstract class NyPage<T extends StatefulWidget> extends NyBaseState<T>
 
   /// Map of lifecycle actions
   Map<AppLifecycleState, Function()> get lifecycleActions => {};
+
+  /// Overrides the screen policy for this page while it is visible.
+  ///
+  /// Return null to inherit the route or group policy. Return
+  /// [ScreenPolicy.none] to opt out of that policy. A `NavigationHub` policy
+  /// continues to apply across all its tabs.
+  ///
+  /// ```dart
+  /// @override
+  /// ScreenPolicy? get screenPolicy => const AppScreenPolicy();
+  /// ```
+  ScreenPolicy? get screenPolicy => null;
+
+  /// Builds the privacy view for [reason] when a policy applies to this page.
+  ///
+  /// Return null to use the policy's [ScreenPolicy.privacyView].
+  Widget? privacyView(BuildContext context, PrivacyViewReason reason) => null;
+
+  /// Runs for each screenshot or recording while this page is visible.
+  ///
+  /// Captures are only reported after `nylo.useScreenPolicy(detectCaptures: true)`.
+  /// Nylo calls [ScreenPolicy.onCapture] after this handler.
+  void onScreenCapture(ScreenCapture capture) {}
+
+  GlobalKey<ScreenPolicyHoldState>? _screenPolicyRoute;
+  ScreenPolicyPageHandle? _screenCapturePage;
+  late final ScreenPolicyVisibility _screenVisibility = ScreenPolicyVisibility(
+    (bool showing) => _screenCapturePage?.visible = showing,
+  );
+
+  /// The policy this page applies now, from the page, its route or groups.
+  ScreenPolicy? get _activeScreenPolicy =>
+      _screenPolicyRoute?.currentState?.policy ?? screenPolicy;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _screenPolicyRoute = ScreenPolicyRouteScope.of(context);
+    _screenPolicyRoute?.currentState?.overrideWith(screenPolicy, privacyView);
+    _screenCapturePage ??= ScreenPolicyController.instance.registerPage(
+      onScreenCapture: onScreenCapture,
+      policy: () => _activeScreenPolicy,
+    );
+    _screenCapturePage!.route = ModalRoute.of(context)?.settings.name;
+    _screenVisibility.update(context);
+    _screenCapturePage!.visible = _screenVisibility.value;
+  }
+
+  /// Updates the route's policy or wraps [child] if the page has no route.
+  ///
+  /// Nested pages cannot override the same route policy.
+  Widget _wrapWithScreenPolicy(Widget child) {
+    final Widget scoped = ScreenPolicyRouteScope(hold: null, child: child);
+    if (_screenPolicyRoute != null) {
+      _screenPolicyRoute!.currentState?.overrideWith(screenPolicy, privacyView);
+      return scoped;
+    }
+    final ScreenPolicy? policy = screenPolicy;
+    if (!screenPolicyApplies(policy)) return scoped;
+    return ScreenPolicyHold(
+      policy: policy,
+      pageView: privacyView,
+      child: scoped,
+    );
+  }
 
   @override
   void initState() {
@@ -123,6 +194,11 @@ abstract class NyPage<T extends StatefulWidget> extends NyBaseState<T>
 
   @override
   Widget build(BuildContext context) {
+    final Widget page = _buildPage(context);
+    return _wrapWithScreenPolicy(page);
+  }
+
+  Widget _buildPage(BuildContext context) {
     if (!shouldLoadView && overrideLoading == false) {
       return _buildWidget(context);
     }
@@ -153,6 +229,9 @@ abstract class NyPage<T extends StatefulWidget> extends NyBaseState<T>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _screenVisibility.dispose();
+    _screenCapturePage?.release();
+    _screenCapturePage = null;
     super.dispose();
   }
 

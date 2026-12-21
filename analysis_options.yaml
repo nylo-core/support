@@ -2,6 +2,8 @@
 analyzer:
   exclude:
     - build/**
+    - android/**
+    - ios/**
 include: package:vibe_check/nylo.yaml   # keep: flutter_lints + companion lints
 plugins:
   vibe_check:

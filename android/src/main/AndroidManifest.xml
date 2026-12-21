@@ -1,0 +1,5 @@
+<!--
+  The Nylo Support plugin declares no permissions. Apps declare any required
+  permissions in their own manifest.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

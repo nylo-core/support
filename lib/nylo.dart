@@ -1,3 +1,6 @@
+import '/screen_policy/src/screen_capture.dart';
+import '/screen_policy/src/screen_policy.dart';
+import '/screen_policy/src/screen_policy_controller.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -505,6 +508,43 @@ class Nylo {
   /// when none is given.
   void addDisks(Map<String, DiskConfig> disks, {String? defaultDisk}) {
     FileStorage.configure(disks: disks, defaultDisk: defaultDisk);
+  }
+
+  /// Registers [policy] as the default for routes, groups and scopes.
+  ///
+  /// Routes using `.screenPolicy()`, groups with `'screen_policy': true` and
+  /// `ScreenPolicyScope` without an explicit policy use this default. Its
+  /// privacy view also serves as the app-wide fallback.
+  ///
+  /// Registering a policy does not activate it.
+  void addScreenPolicy(ScreenPolicy policy) {
+    ScreenPolicyController.instance.appPolicy = policy;
+  }
+
+  /// Configures screenshot and recording notifications for the app.
+  ///
+  /// Enable [detectCaptures] to receive events even on pages without a policy.
+  /// Nylo invokes visible pages and their policies first, broadcasts a
+  /// `ScreenCaptureEvent`, then calls [onCapture]. Each policy type receives
+  /// the event once. Nylo does not wait for asynchronous handlers to finish.
+  ///
+  /// On Android, declare `android.permission.DETECT_SCREEN_CAPTURE` for
+  /// screenshots and `android.permission.DETECT_SCREEN_RECORDING` for
+  /// recording events in the app's `AndroidManifest.xml`.
+  ///
+  /// ```dart
+  /// nylo.useScreenPolicy(
+  ///   detectCaptures: true,
+  ///   onCapture: (capture) => NyLogger.info(capture.toMap()),
+  /// );
+  /// ```
+  void useScreenPolicy({
+    bool detectCaptures = false,
+    void Function(ScreenCapture capture)? onCapture,
+  }) {
+    final ScreenPolicyController controller = ScreenPolicyController.instance;
+    controller.onCapture = onCapture;
+    controller.detectCaptures = detectCaptures;
   }
 
   /// Enable or disable Nylo Live (`metro live:*` and live commands).
@@ -1213,6 +1253,7 @@ class Nylo {
   ///   syncKeys: StorageKeysConfig.syncedOnBoot,
   ///   disks: FileStorageConfig.disks,
   ///   defaultDisk: FileStorageConfig.defaultDisk,
+  ///   screenPolicy: const AppScreenPolicy(),
   ///   useErrorStack: true,
   ///   monitorAppUsage: true,
   ///   localization: LocalizationConfig(
@@ -1249,6 +1290,9 @@ class Nylo {
     // File storage
     Map<String, DiskConfig>? disks,
     String? defaultDisk,
+
+    // Screen policy
+    ScreenPolicy? screenPolicy,
 
     // Features
     bool useErrorStack = false,
@@ -1311,6 +1355,9 @@ class Nylo {
     if (disks != null || defaultDisk != null) {
       FileStorage.configure(disks: disks, defaultDisk: defaultDisk);
     }
+
+    // Screen policy
+    if (screenPolicy != null) addScreenPolicy(screenPolicy);
 
     // Features
     if (useErrorStack) {
