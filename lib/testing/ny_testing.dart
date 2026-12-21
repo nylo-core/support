@@ -98,6 +98,9 @@ export 'src/mocks/ny_test_cache.dart';
 // Playbooks
 export 'src/ny_playbook_testing.dart';
 
+// Screen policy fake
+export 'src/fake_screen_policy_driver.dart';
+
 // File storage fakes
 export 'src/fake_disk.dart';
 export 'src/disk_driver_contract.dart';

@@ -7,6 +7,10 @@ import '/widgets/ny_widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '/screen_policy/src/screen_policy.dart';
+import '/screen_policy/src/screen_policy_hold.dart';
+import '/screen_policy/src/screen_policy_resolver.dart';
+
 import 'ny_argument.dart';
 import 'ny_query_parameters.dart';
 import 'ny_page_transition_settings.dart';
@@ -52,6 +56,10 @@ class NyRouterRoute {
   static bool previewsEnabled = !kReleaseMode;
   final List<RouteGuard> _routeGuards = [];
   Function()? _when;
+
+  /// The explicit or inherited setting. A boolean selects the app policy
+  /// or opts out, while null allows an enclosing group to supply a policy.
+  Object? _screenPolicy;
 
   NyRouterRoute({
     required this.name,
@@ -254,6 +262,39 @@ class NyRouterRoute {
   bool getAuthRoute() {
     return _authPage;
   }
+
+  /// Applies [policy] while the route is visible, overriding group settings.
+  ///
+  /// Omit [policy] to use the app's configured policy or the default
+  /// [ScreenPolicy] if none is configured. Pass [ScreenPolicy.none] to opt
+  /// out. The page can override this setting.
+  ///
+  /// ```dart
+  /// router.add(TransferPage.path).screenPolicy();
+  /// router.add(CardPage.path).screenPolicy(BankingScreenPolicy());
+  /// ```
+  NyRouterRoute screenPolicy([ScreenPolicy? policy]) {
+    _screenPolicy = policy ?? true;
+    NyNavigator.instance.router.updateRoute(this);
+    return this;
+  }
+
+  /// Gives this route a group's `'screen_policy'` setting, unless the route
+  /// or an inner group already set one.
+  void applyGroupScreenPolicy(Object? setting) {
+    if (_screenPolicy != null || setting == null) return;
+    if (setting is! bool && setting is! ScreenPolicy) return;
+    _screenPolicy = setting;
+  }
+
+  /// The resolved policy, [ScreenPolicy.none] for an explicit opt-out, or
+  /// null if neither the route nor its groups specify a policy.
+  ScreenPolicy? getScreenPolicy() => ScreenPolicyResolver.resolve(_screenPolicy);
+
+  /// Wraps the route's [page], so the route's policy applies while it's
+  /// visible and the page can replace it.
+  Widget wrapScreenPolicy(Widget page) =>
+      ScreenPolicyRoute(policy: getScreenPolicy(), child: page);
 
   /// Get the route guards.
   List<RouteGuard> getRouteGuards() {

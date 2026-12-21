@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/scheduler.dart';
 import '/nylo.dart';
+import '/screen_policy/src/screen_policy.dart';
+import '/screen_policy/src/screen_policy_controller.dart';
 import '/helpers/ny_helpers.dart';
 import '/widgets/ny_widgets.dart';
 import 'errors/route_not_found.dart';
@@ -170,6 +173,10 @@ class NyRouter {
   /// A `'transition_type'` setting applies to the routes in the group that
   /// don't set their own transition. An unknown route declared in the group
   /// is registered too.
+  ///
+  /// Set `'screen_policy'` to a [ScreenPolicy], `true` for the app default,
+  /// or `false` to opt out. Routes inherit the innermost group setting
+  /// unless they specify their own policy.
   /// Example:
   /// ```dart
   /// group(() {
@@ -214,6 +221,8 @@ class NyRouter {
       transition = routeConfig['transition'] as PageTransitionType;
     }
 
+    final Object? screenPolicy = routeConfig['screen_policy'];
+
     if (routeConfig.containsKey('transition_settings') &&
         routeConfig['transition_settings'] is PageTransitionSettings) {
       pageTransitionSettings =
@@ -229,6 +238,7 @@ class NyRouter {
       if (routeGuards.isNotEmpty) {
         route.addRouteGuards(routeGuards);
       }
+      route.applyGroupScreenPolicy(screenPolicy);
       if (prefix != null) {
         NyNavigator.instance.prefixRoutes[key] = prefix;
         route.addPrefixToName(prefix);
@@ -240,6 +250,7 @@ class NyRouter {
       if (routeGuards.isNotEmpty) {
         route.addRouteGuards(routeGuards);
       }
+      route.applyGroupScreenPolicy(screenPolicy);
       _applyDefaultTransition(route, transition, pageTransitionSettings);
     });
 
@@ -673,7 +684,16 @@ class NyRouter {
       }
     }
 
-    final dynamic navigationResult = await _navigate(
+    // Block captures before the page appears. A pending hold keeps the block
+    // on until the page's own hold takes over, a frame after the push.
+    final ScreenPolicy? screenPolicy = targetRoute?.getScreenPolicy();
+    ScreenPolicyHoldHandle? pendingScreenPolicy;
+    if (screenPolicyApplies(screenPolicy)) {
+      pendingScreenPolicy = ScreenPolicyController.instance.hold(screenPolicy!);
+      await ScreenPolicyController.instance.waitUntilApplied(route: routeName);
+    }
+
+    final Future<dynamic> navigation = _navigate(
       routeName,
       args,
       navigationType,
@@ -685,6 +705,13 @@ class NyRouter {
       originalRouteName: name,
       resolution: resolution,
     );
+    if (pendingScreenPolicy != null) {
+      final ScreenPolicyHoldHandle pending = pendingScreenPolicy;
+      SchedulerBinding.instance.endOfFrame
+          .then((_) => SchedulerBinding.instance.endOfFrame)
+          .whenComplete(pending.release);
+    }
+    final dynamic navigationResult = await navigation;
 
     // Execute onAfter lifecycle for guards
     if (targetRoute != null) {
@@ -1034,10 +1061,8 @@ class NyRouter {
               queryParameters,
               argumentsWrapper,
             );
-            if (builder != null) {
-              return builder(context, widget);
-            }
-            return widget;
+            final Widget page = builder?.call(context, widget) ?? widget;
+            return route.wrapScreenPolicy(page);
           },
         ),
         type: pageTransitionType ?? PageTransitionType.rightToLeft,
@@ -1243,19 +1268,13 @@ class NyRouter {
       return PageTransition(
         child: StatefulBuilder(
           builder: (BuildContext context, StateSetter setState) {
-            if (builder != null) {
-              Widget widget = originalRoute.builder(
-                context,
-                _routeArgs(originalRoute, baseArgs),
-                _routeQueryParameters(originalRoute, queryParameters),
-              );
-              return builder(context, widget);
-            }
-            return originalRoute.builder(
+            final Widget widget = originalRoute.builder(
               context,
               _routeArgs(originalRoute, baseArgs),
               _routeQueryParameters(originalRoute, queryParameters),
             );
+            final Widget page = builder?.call(context, widget) ?? widget;
+            return originalRoute.wrapScreenPolicy(page);
           },
         ),
         type: pageTransitionType ?? PageTransitionType.rightToLeft,

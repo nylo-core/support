@@ -32,6 +32,7 @@ const String configFolder = 'lib/config';
 const String commandsFolder = 'lib/app/commands';
 const String seedersFolder = 'lib/app/seeders';
 const String routeGuardsFolder = 'lib/routes/guards';
+const String screenPoliciesFolder = 'lib/app/policies';
 const String langFolder = 'lang';
 
 // import paths

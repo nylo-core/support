@@ -7,6 +7,8 @@ import '/file_storage/src/file_storage.dart';
 import '/helpers/ny_helpers.dart';
 import '/localization/ny_localization.dart';
 import '/nylo.dart';
+import '/screen_policy/src/screen_policy_controller.dart';
+import 'fake_screen_policy_driver.dart';
 import 'mocks/ny_mock_api.dart';
 import 'mocks/ny_mock_channels.dart';
 import 'mocks/ny_test_cache.dart';
@@ -73,6 +75,7 @@ class NyTest {
     Nylo.isTestMode = true;
     NyMockChannels.setup();
     FileStorage.useFakes();
+    ScreenPolicyController.instance.driver = FakeScreenPolicyDriver();
 
     // Configure widget testing (disables Google Fonts HTTP requests)
     if (disableGoogleFonts) {
@@ -117,6 +120,8 @@ class NyTest {
     NyTestCache.resetInstance();
     FileStorage.clearFakes();
     NyMockChannels.reset();
+    ScreenPolicyController.instance.reset();
+    ScreenPolicyController.instance.driver = FakeScreenPolicyDriver();
     Backpack.instance.deleteAll();
     _testState.clear();
 

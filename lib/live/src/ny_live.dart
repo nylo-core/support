@@ -49,7 +49,9 @@ class NyLive {
   /// 14: native playbook screenshots (`native` in `playbooks.run`, `native`
   ///     events, `screenshot.taken`, and `native` and `nativeFallback` in
   ///     shots).
-  static const int protocolVersion = 14;
+  /// 15: lifting screen policies while Metro captures natively
+  ///     (`screenpolicy.pause`).
+  static const int protocolVersion = 15;
 
   /// Prefix of every service extension Nylo registers.
   static const String extensionPrefix = 'ext.nylo.';

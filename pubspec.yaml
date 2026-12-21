@@ -74,3 +74,10 @@ screenshots:
 # The following section is specific to Flutter.
 flutter:
   uses-material-design: true
+  plugin:
+    platforms:
+      android:
+        package: dev.nylo.support
+        pluginClass: NyloSupportPlugin
+      ios:
+        pluginClass: NyloSupportPlugin

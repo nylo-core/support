@@ -830,6 +830,38 @@ final Map<Type, NyProvider> providers = {$match
     );
   }
 
+  /// Creates a new screen policy in `lib/app/policies/`.
+  static Future<void> makeScreenPolicy(
+    String className,
+    String value, {
+    String folderPath = screenPoliciesFolder,
+    bool forceCreate = false,
+    String? creationPath,
+  }) async {
+    String name = className.replaceAll(RegExp(r'(_?screen_policy)'), "");
+
+    await _makeDirectory(folderPath);
+    await createDirectoriesFromCreationPath(creationPath, folderPath);
+
+    String filePath = createPathForDartFile(
+      folderPath: folderPath,
+      className: name,
+      prefix: "screen_policy",
+      creationPath: creationPath,
+    );
+
+    await _checkIfFileExists(filePath, shouldForceCreate: forceCreate);
+    await _createNewFile(
+      filePath,
+      value,
+      onSuccess: () {
+        final String linkText = name.snakeCase;
+        final String link = MetroConsole.hyperlink(linkText, filePath);
+        MetroConsole.writeInGreen('[Screen Policy] $link created 🎉');
+      },
+    );
+  }
+
   /// Creates a new Form.
   static Future<void> makeForm(
     String className,
