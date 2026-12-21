@@ -81,7 +81,10 @@ class FakeScreenPolicyDriver implements ScreenPolicyDriver {
   }
 
   @override
-  Future<void> setPrivacyView(Uint8List? png, {required int backgroundColor}) async {
+  Future<void> setPrivacyView(
+    Uint8List? png, {
+    required int backgroundColor,
+  }) async {
     _maybeFail('setPrivacyView');
     _png = png;
   }

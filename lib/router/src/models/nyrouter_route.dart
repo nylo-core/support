@@ -289,7 +289,8 @@ class NyRouterRoute {
 
   /// The resolved policy, [ScreenPolicy.none] for an explicit opt-out, or
   /// null if neither the route nor its groups specify a policy.
-  ScreenPolicy? getScreenPolicy() => ScreenPolicyResolver.resolve(_screenPolicy);
+  ScreenPolicy? getScreenPolicy() =>
+      ScreenPolicyResolver.resolve(_screenPolicy);
 
   /// Wraps the route's [page], so the route's policy applies while it's
   /// visible and the page can replace it.

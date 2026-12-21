@@ -27,9 +27,8 @@ class ScreenPolicyVisibility {
   void update(BuildContext context) {
     // ignore: deprecated_member_use
     _base = TickerMode.of(context) && Visibility.of(context);
-    final Animation<double>? secondary = ModalRoute.of(
-      context,
-    )?.secondaryAnimation;
+    final Animation<double>? secondary = ModalRoute.of(context)
+        ?.secondaryAnimation;
     if (!identical(secondary, _secondary)) {
       _secondary?.removeStatusListener(_onStatus);
       _secondary = secondary;

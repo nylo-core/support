@@ -1,3 +1,14 @@
+## [7.39.0] - 2026-12-22
+
+### Added
+
+* **Screen policies** - block screenshots and screen recordings on chosen routes and pages, and show a privacy view in their place. Add `.screenPolicy()` to a route, `'screen_policy'` to a route group, or override `screenPolicy` on a `NyPage`; `ScreenPolicy.none` opts a route or page out. Extend `ScreenPolicy` to set `preventScreenshots`, `preventScreenRecording`, `showPrivacyViewWhileRecording`, `privacyView` and `onCapture`, and pass the app's default to `configure(screenPolicy:)`
+* **`ScreenPolicyScope`** - protects a sheet or dialog shown over a page without a policy
+* **Capture events** - `nylo.useScreenPolicy(detectCaptures: true, onCapture:)` reports screenshots and recordings to the visible page's `onScreenCapture`, its policy's `onCapture`, `ScreenCaptureEvent` listeners and the app's `onCapture`. Android needs `DETECT_SCREEN_CAPTURE` (Android 14+) and `DETECT_SCREEN_RECORDING` (Android 15+) in the app's manifest
+* **Native code** - `nylo_support` is now a Flutter plugin for Android (`FLAG_SECURE`, capture callbacks) and iOS (privacy view in the app switcher and while recording, screenshot blocking on iOS 27 and later, switchable with `ScreenPolicy.allowIosScreenshotBlocking`)
+* **Testing** - `NyTest.init()` installs `FakeScreenPolicyDriver`, and `ScreenPolicy.simulateCapture` reports a capture in debug builds and tests
+* **Nylo Live** - `screenpolicy.pause` lifts screen policies while Metro captures the screen natively, and playbook native screenshots do the same (protocol 15, debug builds only)
+
 ## [7.38.2] - 2026-12-06
 
 ### Changed
