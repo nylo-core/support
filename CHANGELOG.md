@@ -1,3 +1,10 @@
+## [7.39.1] - 2026-12-22
+
+### Fixed
+
+* **Screen policies** - pages keep their state when protection switches on or off, such as returning to a protected page from an open one, or a page outside the router gaining or losing its own policy
+* **Screen policies** - opening or closing a page, sheet or dialog above one with a different policy no longer throws "widget tree was locked" or "setState() called during build"
+
 ## [7.39.0] - 2026-12-22
 
 ### Added

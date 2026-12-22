@@ -492,6 +492,123 @@ void main() {
     });
   });
 
+  group('page state', () {
+    const Duration phoneDelay = Duration(milliseconds: 50);
+
+    // The fake phone's delay schedules no frames, so pump past it.
+    Future<void> settle(WidgetTester tester) async {
+      for (int i = 0; i < 3; i++) {
+        await tester.pumpAndSettle();
+        await tester.pump(phoneDelay * 2);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    State<StatefulWidget> stateOf(WidgetTester tester, String label) => tester
+        .state(find.byWidgetPredicate((w) => w is _Page && w.label == label));
+
+    for (final bool onRoute in [true, false]) {
+      nyWidgetTest(
+        'a ${onRoute ? 'route' : 'page'} policy keeps the page\'s state when '
+        'returning from an open page',
+        (tester) async {
+          final NyRouterRoute route = router.route(
+            '/sign-in',
+            (context) =>
+                _Page('sign in', policy: onRoute ? null : const ScreenPolicy()),
+          );
+          if (onRoute) route.screenPolicy();
+          router.route('/forgot', (context) => _Page('forgot'));
+          await pumpApp(tester);
+          driver().applyDelay = phoneDelay;
+
+          router.navigate('/sign-in');
+          await settle(tester);
+          final State<StatefulWidget> before = stateOf(tester, 'sign in');
+          await tester.enterText(find.byType(TextField).last, 'typed');
+
+          router.navigate('/forgot');
+          await settle(tester);
+          expect(driver().request.secure, isFalse);
+
+          router.navigatorKey!.currentState!.pop();
+          await tester.pump();
+          expect(controller().confirmed.value, isFalse);
+          final bool sameWhileWaiting = identical(
+            stateOf(tester, 'sign in'),
+            before,
+          );
+          await settle(tester);
+
+          // Let the phone finish before any expectation can end the test.
+          driver().applyDelay = Duration.zero;
+          expect(sameWhileWaiting, isTrue);
+          expect(stateOf(tester, 'sign in'), same(before));
+          expect(find.text('typed'), findsOneWidget);
+          expect(driver().request.secure, isTrue);
+        },
+      );
+    }
+
+    nyWidgetTest('a page without a route keeps its state when its policy '
+        'changes', (tester) async {
+      Future<void> show(ScreenPolicy? policy) async {
+        await tester.pumpWidget(MaterialApp(home: _Page('x', policy: policy)));
+        await tester.pumpAndSettle();
+      }
+
+      await show(null);
+      await tester.enterText(find.byType(TextField), 'typed');
+
+      await show(const ScreenPolicy());
+      expect(ScreenPolicy.isActive, isTrue);
+      expect(find.text('typed'), findsOneWidget);
+
+      await show(null);
+      expect(ScreenPolicy.isActive, isFalse);
+      expect(find.text('typed'), findsOneWidget);
+    });
+
+    nyWidgetTest('closing a page above one with a weaker policy', (
+      tester,
+    ) async {
+      router
+          .route('/a', (context) => _Page('a'))
+          .screenPolicy(const _RecordingsOnlyPolicy());
+      router.route('/b', (context) => _Page('b')).screenPolicy();
+      await pumpApp(tester);
+      await open(tester, '/a');
+      await open(tester, '/b');
+
+      await back(tester);
+      expect(tester.takeException(), isNull);
+      expect(driver().request.blockIos, isFalse);
+      expect(driver().request.secure, isTrue);
+    });
+
+    nyWidgetTest('opening a stronger policy above a weaker one', (
+      tester,
+    ) async {
+      router
+          .route('/a', (context) => _Page('a'))
+          .screenPolicy(const _RecordingsOnlyPolicy());
+      await pumpApp(tester);
+      await open(tester, '/a');
+
+      showDialog(
+        context: router.navigatorKey!.currentContext!,
+        builder: (_) => const ScreenPolicyScope(child: Text('codes')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(driver().request.blockIos, isTrue);
+
+      await back(tester);
+      expect(tester.takeException(), isNull);
+      expect(driver().request.blockIos, isFalse);
+    });
+  });
+
   group('privacy views', () {
     nyWidgetTest('a recording shows the page\'s view, keeping typed text', (
       tester,

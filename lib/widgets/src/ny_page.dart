@@ -106,10 +106,10 @@ abstract class NyPage<T extends StatefulWidget> extends NyBaseState<T>
       _screenPolicyRoute!.currentState?.overrideWith(screenPolicy, privacyView);
       return scoped;
     }
-    final ScreenPolicy? policy = screenPolicy;
-    if (!screenPolicyApplies(policy)) return scoped;
+    // Wrap even without a policy, so gaining or losing one keeps the page's
+    // state. A hold without a policy does nothing.
     return ScreenPolicyHold(
-      policy: policy,
+      policy: screenPolicy,
       pageView: privacyView,
       child: scoped,
     );

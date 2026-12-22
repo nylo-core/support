@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'screen_policy.dart';
@@ -101,7 +103,12 @@ class ScreenPolicyHoldState extends State<ScreenPolicyHold> {
   }
 
   void _onConfirmed() {
-    if (mounted && _handle != null) setState(() {});
+    if (!mounted || _handle == null) return;
+    // Another hold can change this while Flutter builds or disposes widgets,
+    // when setState isn't allowed. A microtask runs once that finishes.
+    scheduleMicrotask(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -119,17 +126,18 @@ class ScreenPolicyHoldState extends State<ScreenPolicyHold> {
         _handle != null &&
         _visible &&
         !ScreenPolicyController.instance.confirmed.value;
-    if (!waiting) return widget.child;
     // Until the phone confirms the block, keep the page under a plain
-    // screen. Navigation through the router confirms first, so this only
-    // shows for pages that set their own policy.
+    // screen. The Stack stays when there's no cover, because moving the child
+    // in or out of it would recreate the page and lose its state.
     return Stack(
+      alignment: Alignment.topLeft,
       fit: StackFit.passthrough,
       children: [
         widget.child,
-        Positioned.fill(
-          child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
-        ),
+        if (waiting)
+          Positioned.fill(
+            child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor),
+          ),
       ],
     );
   }
