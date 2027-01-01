@@ -1,3 +1,9 @@
+## [7.39.2] - 2027-01-01
+
+### Changed
+
+* Updated the license year to 2027
+
 ## [7.39.1] - 2026-12-22
 
 ### Fixed
